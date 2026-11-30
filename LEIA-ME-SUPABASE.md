@@ -46,3 +46,14 @@ Troque `gc-pedidos-sb-v1` por `gc-pedidos-sb-v2` (e assim por diante) em `sw.js`
 - Quem já usou a versão antiga (dados no aparelho) **não tem migração automática**: os dados antigos ficam no navegador e precisam ser digitados de novo, ou me peça um importador a partir da "Cópia" JSON.
 - Planos gratuitos do Supabase têm limites e podem pausar projetos sem uso. Confira as regras atuais em supabase.com/pricing antes de usar em produção.
 - Faça backup do banco (Database > Backups) conforme o seu plano.
+
+## Se o app entra mas volta para a tela de login (erro 42501)
+Projetos novos do Supabase não liberam as tabelas criadas por SQL para o app. Rode no SQL Editor:
+
+```sql
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete
+  on public.profiles, public.suppliers, public.products, public.orders
+  to authenticated;
+```
+Essas permissões são seguras porque o RLS continua limitando cada usuário aos próprios dados. O `schema.sql` novo já inclui estas linhas.

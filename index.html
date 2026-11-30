@@ -86,7 +86,7 @@ const waUrl=(wa,txt)=>{let d=String(wa).replace(/\D/g,"");if(d.length<=11)d="55"
 const cfg=window.GC_CONFIG||{};
 const configured=!!(cfg.SUPABASE_URL&&cfg.SUPABASE_KEY)&&!/COLE_AQUI/.test(cfg.SUPABASE_URL+cfg.SUPABASE_KEY);
 const sb=configured&&window.supabase?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY):null;
-let USER=null,S={profile:null,products:[],suppliers:[],orders:[]};
+let loadErr="",USER=null,S={profile:null,products:[],suppliers:[],orders:[]};
 let view="loading",tab="estoque",pendAvatar="",supSel="",sel={},timers={},flash="",bootedFor=null,ch=null,rt=null;
 const tot=p=>(+p.q1||0)-(+p.q2||0);
 const trad=m=>/Invalid login/i.test(m)?"E-mail ou senha incorretos.":/not confirmed/i.test(m)?"Confirme seu e-mail antes de entrar. Procure a mensagem na caixa de entrada.":/already registered/i.test(m)?"Este e-mail já tem conta. Entre ou recupere a senha.":/rate limit|too many|seconds/i.test(m)?"Muitas tentativas. Aguarde um pouco e tente de novo.":/password/i.test(m)?"A senha precisa ter pelo menos 6 caracteres.":"Algo deu errado: "+m;
@@ -94,13 +94,14 @@ const setSync=t=>{const e=$("#sync");if(e)e.textContent=t};
 
 async function loadAll(){
  const [a,b,c,d]=await Promise.all([sb.from("profiles").select("*").eq("id",USER.id).maybeSingle(),sb.from("products").select("*").order("created_at"),sb.from("suppliers").select("*").order("nome"),sb.from("orders").select("*").order("created_at",{ascending:false}).limit(150)]);
- if(a.error||b.error||c.error||d.error){toast("Não foi possível carregar os dados. Verifique a conexão.");return false}
+ const er=a.error||b.error||c.error||d.error;
+ if(er){loadErr=(er.code?er.code+": ":"")+(er.message||"");console.error("GC-Pedidos loadAll",er);toast("Não foi possível carregar os dados.");return false}
  S={profile:a.data||{nome:USER.email,tel:"",endereco:"",funcao:"",foto:null},products:b.data,suppliers:c.data,orders:d.data};
  try{const pf=localStorage.getItem("gc_pending_foto");if(pf&&!S.profile.foto){const r=await sb.from("profiles").update({foto:pf}).eq("id",USER.id);if(!r.error){S.profile.foto=pf;localStorage.removeItem("gc_pending_foto")}}}catch(e){}
  return true}
 function subscribeRT(){if(ch)return;ch=sb.channel("gc").on("postgres_changes",{event:"*",schema:"public"},schedReload).subscribe()}
 function schedReload(){clearTimeout(rt);rt=setTimeout(async function go(){const a=document.activeElement;if(Object.keys(timers).length||(a&&/INPUT|SELECT/.test(a.tagName))){rt=setTimeout(go,2500);return}if(view==="app"&&await loadAll())renderApp()},700)}
-async function enterApp(){const ok=await loadAll();if(ok){view="app";subscribeRT()}else{view="login"}render()}
+async function enterApp(){const ok=await loadAll();if(ok){view="app";subscribeRT()}else{flash="Você entrou, mas não foi possível carregar os dados"+(loadErr?" ("+loadErr+")":"")+". Veja o passo de permissões do banco no LEIA-ME-SUPABASE.md.";view="login"}render()}
 
 if(sb){sb.auth.onAuthStateChange((ev,session)=>{
  if(ev==="PASSWORD_RECOVERY"){USER=session?.user||null;view="newpass";setTimeout(render,0);return}

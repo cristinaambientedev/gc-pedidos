@@ -49,6 +49,13 @@ create index on public.products  (owner);
 create index on public.products  (supplier_id);
 create index on public.orders    (owner, created_at desc);
 
+-- 1b) Permissões da API de dados ---------------------------------------------
+-- Projetos novos do Supabase não liberam tabelas novas para o app automaticamente.
+-- Sem estas linhas, o login funciona mas o app não consegue ler nem gravar (erro 42501).
+-- A segurança por usuário continua garantida pelo RLS abaixo.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.suppliers, public.products, public.orders to authenticated;
+
 -- 2) Segurança (Row Level Security): cada pessoa só enxerga os próprios dados --
 alter table public.profiles  enable row level security;
 alter table public.suppliers enable row level security;
