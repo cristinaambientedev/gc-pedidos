@@ -1,5 +1,5 @@
-const CACHE="gc-pedidos-sb-v3"; // troque o número ao publicar uma nova versão
-const SHELL=["./","index.html","config.js","manifest.json","icons/icon-192.png","icons/icon-512.png","instalar.html"];
+const CACHE="gc-pedidos-sb-v4"; // troque o número ao publicar uma nova versão
+const SHELL=["./","index.html","config.js","manifest.json","icon-192.png","icon-512.png","instalar.html"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 // Rede primeiro (sempre a versão mais nova); cache só como reserva sem internet.
